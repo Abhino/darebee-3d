@@ -1,6 +1,6 @@
 # DAREBEE WOD in 3D
 
-**Live: <https://abhino.github.io/darebee-3d/>**
+**Live: <https://abhino.github.io/darebee-3d/>** (source: <https://github.com/Abhino/darebee-3d>)
 
 A single-file bridge between [DAREBEE's Workout of the Day](https://darebee.com/wod.html) and the
 [TalktoFit 3D Exercise player](https://cihataykas.github.io/talktofit-3d-exercises/).
@@ -18,6 +18,9 @@ matches each exercise to the closest animation in TalktoFit's 680-exercise 3D ca
   No build step and no server code are needed.
 
 Use the **Workout date** picker (or `?date=2026-12-27`) to view another day from the published schedule.
+
+On a phone the 3D player opens automatically at the top and is scaled to fill the screen. Tapping an
+exercise in the list below scrolls back up to the animation.
 
 ## How it works
 
@@ -51,8 +54,13 @@ Use the **Workout date** picker (or `?date=2026-12-27`) to view another day from
   (schedule 6 h, workout pages 12 h, 3D catalog 7 days). Use **Refresh** to clear those caches.
 - Nothing is sent anywhere except the two public sites above.
 
-## Credits
+## Licenses & credits
 
-- Workouts, descriptions and workout cards: [DAREBEE](https://darebee.com) (content remains theirs;
-  this tool only links to and quotes short workout descriptions for personal use).
-- 3D exercise animations and catalog: [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises), MIT licence.
+- **This bridge (`index.html`):** MIT — see [LICENSE](LICENSE). Copyright 2026 Abhinav Vijaykumar.
+- **DAREBEE workouts, descriptions and cards:** [DAREBEE](https://darebee.com) — CC BY-NC-ND.
+  None of their material is stored in this repo; it is fetched live from darebee.com for personal,
+  non-commercial use and credited with a link back to the source. It is **not** covered by this repo's MIT license.
+- **TalktoFit 3D Exercises:** [cihataykas/talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises),
+  MIT © 2026 Mustafa Cihat Aykaş. Its player is embedded from `cihataykas.github.io` and its catalog is
+  fetched at runtime — no player code or 3D data is copied into this repo, and it is **not** covered by
+  this repo's MIT license.

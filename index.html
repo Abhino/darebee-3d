@@ -145,17 +145,14 @@
     position:relative;flex:1;min-height:380px;border-radius:12px;overflow:hidden;
     border:1px solid var(--line);background:#f4f6f8;
   }
-  .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+  .stage iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block;background:#fff}
   .stage-msg{
     position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;
     color:var(--muted);font-size:14px;background:#fff;
   }
 
-  /* On wide screens the TalktoFit page is loaded 300px wider and shifted left by its
-     own 300px library sidebar. The stage clips it, so only the 3D player is visible. */
-  @media (min-width:980px){
-    .stage iframe{left:-300px;right:auto;width:calc(100% + 300px)}
-  }
+  /* The iframe is sized and shifted by fitPlayer() so only TalktoFit's 3D player
+     is visible, on both desktop and phone screens. */
 
   @media (max-width:979px){
     body{height:auto;min-height:100dvh;overflow:auto}
@@ -628,7 +625,7 @@
           `<span class="src">${esc(ex.name)}</span>` +
           `<span class="dst">${m ? `→ <b>${esc(m.name)}</b> ${tagHtml(m.quality)}` : tagHtml('none')}</span>` +
         `</span>`;
-      btn.onclick = () => play(i);
+      btn.onclick = () => play(i, true);
       wrap.append(btn);
 
       const line = document.createElement('div');
@@ -665,7 +662,7 @@
         // If the edited row is the one on screen, follow the new mapping.
         const updated = resolve(ex);
         if (i === state.current) {
-          if (updated) play(i);
+          if (updated) play(i, true);
           else {
             state.current = -1;
             [...$('rows').children].forEach((el) => delete el.dataset.active);
@@ -696,7 +693,47 @@
     return `${PLAYER_BASE}#${encodeURIComponent(id)}/${sex === 'female' ? 'female' : 'male'}`;
   }
 
-  function play(i) {
+  /* TalktoFit's page uses a 300px exercise library and has a mobile breakpoint at 760px.
+     Load it at >=761px so it always uses its desktop layout, then crop off the library
+     and scale the player down to fit narrow phone screens. */
+  const TALKTOFIT_SIDEBAR = 300;
+  const TALKTOFIT_MIN_WIDE = 761;
+
+  function fitPlayer() {
+    const stage = document.querySelector('.stage');
+    const frame = $('player');
+    if (!stage || !frame) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    const viewW = TALKTOFIT_MIN_WIDE - TALKTOFIT_SIDEBAR; // 461px of visible player
+    if (w >= viewW) {
+      frame.style.width = `${w + TALKTOFIT_SIDEBAR}px`;
+      frame.style.height = `${h}px`;
+      frame.style.left = `-${TALKTOFIT_SIDEBAR}px`;
+      frame.style.top = '0px';
+      frame.style.transform = '';
+      frame.style.transformOrigin = '';
+    } else {
+      const scale = w / viewW;
+      frame.style.width = `${TALKTOFIT_MIN_WIDE}px`;
+      frame.style.height = `${h / scale}px`;
+      frame.style.left = '0px';
+      frame.style.top = '0px';
+      frame.style.transformOrigin = '0 0';
+      frame.style.transform = `scale(${scale}) translateX(-${TALKTOFIT_SIDEBAR}px)`;
+    }
+  }
+
+  function scrollPlayerIntoView() {
+    if (!window.matchMedia('(max-width: 979px)').matches) return;
+    const stage = document.querySelector('.stage');
+    const bar = document.querySelector('.topbar');
+    if (!stage || !bar) return;
+    const top = stage.getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 10;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+
+  function play(i, scroll) {
     const ex = state.exercises[i];
     if (!ex || !ex.match) return;
     state.current = i;
@@ -711,6 +748,7 @@
       if (el.dataset.i === String(i)) el.dataset.active = 'true';
       else delete el.dataset.active;
     });
+    if (scroll) scrollPlayerIntoView();
   }
 
   function setSex(sex) {
@@ -743,14 +781,14 @@
 
     state.current = -1;
     renderRows();
+    statusEl.hidden = true;
+    appEl.hidden = false;
+    fitPlayer();
 
     // Open on the first playable exercise.
     const first = state.exercises.findIndex((e) => e.match);
     if (first >= 0) play(first);
     else showStageMessage('No 3D matches for this workout yet. Choose a 3D exercise from any dropdown on the left.');
-
-    statusEl.hidden = true;
-    appEl.hidden = false;
   }
 
   /* ================= orchestration ================= */
@@ -837,6 +875,12 @@
       load(state.date);
     });
     $('sex').addEventListener('change', (e) => setSex(e.target.value));
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(fitPlayer).observe(document.querySelector('.stage'));
+    }
+    window.addEventListener('resize', fitPlayer);
+    fitPlayer();
 
     load(initialDate());
   }
