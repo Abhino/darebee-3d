@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DAREBEE WOD in 3D</title>
+<meta name="description" content="Today's DAREBEE workout of the day, mapped to the TalktoFit 3D exercise player." />
+<style>
+  :root{
+    --page:#f4f6f8; --panel:#fff; --ink:#17202b; --muted:#5c6876; --line:#dde3ea;
+    --accent:#d8382c; --good:#0a7d47; --warn:#9a5b00; --info:#2258c9;
+    --shadow:0 1px 2px #17202b0d, 0 8px 24px #17202b0f;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;height:100%}
+  body{
+    font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);background:var(--page);
+    display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+  }
+  a{color:var(--info)}
+  button,select,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .mark{
+    display:inline-grid;place-items:center;background:var(--accent);color:#fff;
+    font-weight:800;font-size:11px;letter-spacing:.04em;border-radius:8px;padding:5px 7px;flex:none;
+  }
+  h1{font-size:18px;line-height:1.2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .datebadge{
+    font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:2px 9px;white-space:nowrap;background:var(--page);
+  }
+  .tools{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tools label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .tools input[type=date]{
+    border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:#fff;font-size:13px;
+  }
+  .btn{
+    border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;
+    font-size:13px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px;
+    line-height:1.3;white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* ---------- status / error ---------- */
+  .status{flex:1;display:grid;place-items:center;padding:24px}
+  .statusbox{
+    max-width:580px;width:100%;background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:26px 24px;box-shadow:var(--shadow);text-align:center;
+  }
+  .statusbox h2{margin:0 0 8px;font-size:19px}
+  .statusbox p{margin:6px 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+  .statusbox .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .spinner{
+    width:28px;height:28px;border-radius:50%;border:3px solid var(--line);
+    border-top-color:var(--accent);margin:0 auto 14px;animation:spin .9s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- layout ---------- */
+  .layout{
+    flex:1;min-height:0;display:grid;gap:14px;
+    grid-template-columns:minmax(300px,400px) minmax(0,1fr);
+    padding:14px 18px 16px;
+  }
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+
+  .workout{
+    padding:16px;display:flex;flex-direction:column;gap:12px;
+    min-height:0;overflow:auto;
+  }
+  .wodmeta{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;
+    background:var(--page);color:var(--muted);white-space:nowrap;
+  }
+  .chip b{color:var(--ink);font-weight:600}
+  .scheme{
+    font-size:13px;line-height:1.4;color:#6f4400;background:#fff7e8;
+    border:1px solid #f0d8b3;border-radius:10px;padding:8px 10px;
+  }
+  details.desc{font-size:13px;color:var(--muted)}
+  details.desc summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:13px}
+  details.desc p{margin:8px 0 0;line-height:1.5}
+  .libnote{font-size:12px;color:var(--muted)}
+
+  .rows{display:flex;flex-direction:column;gap:8px}
+  .ex{
+    border:1px solid var(--line);border-radius:12px;padding:8px;
+    display:flex;flex-direction:column;gap:6px;background:#fff;
+  }
+  .ex[data-active="true"]{border-color:var(--ink);box-shadow:0 0 0 2px #17202b14}
+  .exbtn{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:transparent;border:0;padding:3px;border-radius:8px;
+  }
+  .exbtn:disabled{cursor:default;opacity:.85}
+  .idx{
+    width:22px;height:22px;border-radius:50%;background:var(--page);color:var(--muted);
+    display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;
+  }
+  .reps{
+    min-width:42px;max-width:92px;text-align:center;background:var(--ink);color:#fff;
+    border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;line-height:1.3;flex:none;
+  }
+  .reps.none{background:#fff;color:var(--muted);border:1px dashed var(--line);font-weight:500}
+  .exmain{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .src{font-size:15px;font-weight:650;line-height:1.25}
+  .dst{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted);line-height:1.3}
+  .dst b{color:var(--ink);font-weight:600}
+  .tag{
+    font-size:11px;font-weight:600;border:1px solid;border-radius:999px;padding:0 6px;
+    line-height:1.5;white-space:nowrap;
+  }
+  .tag.exact{color:var(--good);border-color:#b9e3cc;background:#eef9f2}
+  .tag.approx{color:var(--warn);border-color:#f0d39b;background:#fff8e8}
+  .tag.override{color:var(--info);border-color:#c3d4f5;background:#eef3fd}
+  .tag.none{color:var(--accent);border-color:#f2c3bd;background:#fdf0ee}
+  .pickline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .pickline select{
+    flex:1;min-width:0;font-size:12px;padding:4px 6px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;color:var(--ink);
+  }
+  .credit{margin-top:auto;padding-top:8px;font-size:11.5px;color:var(--muted);line-height:1.5}
+
+  .playerwrap{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+  .playerbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 4px}
+  .now{font-size:13px;color:var(--muted);min-width:0}
+  .now b{color:var(--ink);font-size:15px;font-weight:650}
+  .pace{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .seg button{border:0;background:transparent;padding:5px 11px;font-size:12px;line-height:1.3}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .stage{
+    position:relative;flex:1;min-height:380px;border-radius:12px;overflow:hidden;
+    border:1px solid var(--line);background:#f4f6f8;
+  }
+  .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+  .stage-msg{
+    position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;
+    color:var(--muted);font-size:14px;background:#fff;
+  }
+
+  /* On wide screens the TalktoFit page is loaded 300px wider and shifted left by its
+     own 300px library sidebar. The stage clips it, so only the 3D player is visible. */
+  @media (min-width:980px){
+    .stage iframe{left:-300px;right:auto;width:calc(100% + 300px)}
+  }
+
+  @media (max-width:979px){
+    body{height:auto;min-height:100dvh;overflow:auto}
+    .topbar{position:sticky;top:0;z-index:10}
+    .layout{display:flex;flex-direction:column;padding:10px;gap:10px}
+    .playerwrap{order:1}
+    .workout{order:2;overflow:visible}
+    .stage{flex:none;height:min(68dvh,560px);min-height:340px}
+    h1{font-size:16px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">3D</span>
+    <h1 id="wod-title">DAREBEE WOD in 3D</h1>
+    <span class="datebadge" id="date-badge"></span>
+  </div>
+  <div class="tools">
+    <label>Workout date <input type="date" id="date"></label>
+    <button class="btn" id="refresh" type="button" title="Fetch the WOD page and schedule again">↻ Refresh</button>
+    <a class="btn" id="darebee-link" href="https://darebee.com/wod.html" target="_blank" rel="noopener">DAREBEE WOD ↗</a>
+  </div>
+</header>
+
+<div id="status" class="status" role="status" aria-live="polite">
+  <div class="statusbox" id="statusbox"></div>
+</div>
+
+<main class="layout" id="app" hidden>
+  <section class="panel workout" aria-label="DAREBEE workout">
+    <div class="wodmeta" id="wodmeta"></div>
+    <div class="scheme" id="scheme" hidden></div>
+    <details class="desc" id="desc">
+      <summary>DAREBEE description</summary>
+      <p id="lead"></p>
+    </details>
+    <div class="rows" id="rows"></div>
+    <div class="libnote" id="libnote"></div>
+    <p class="credit">
+      Workout data: <a href="https://darebee.com" target="_blank" rel="noopener">DAREBEE</a> ·
+      3D animations: <a href="https://cihataykas.github.io/talktofit-3d-exercises/" target="_blank" rel="noopener">TalktoFit 3D Exercises</a> (MIT).
+      Matches marked “closest” are stand-ins, not exact animations — change any of them in the dropdown.
+    </p>
+  </section>
+
+  <section class="panel playerwrap" aria-label="3D exercise player">
+    <div class="playerbar">
+      <div class="now">Now playing: <b id="now-name">—</b></div>
+      <div class="pace">
+        <select id="sex" aria-label="3D body">
+          <option value="male">Male body</option>
+          <option value="female">Female body</option>
+        </select>
+        <a class="btn" id="open3d" href="https://cihataykas.github.io/talktofit-3d-exercises/" target="_blank" rel="noopener">Open 3D player ↗</a>
+      </div>
+    </div>
+    <div class="stage">
+      <iframe id="player" title="TalktoFit 3D exercise animation" allowfullscreen></iframe>
+      <div class="stage-msg" id="stage-msg">Pick an exercise on the left to see it in 3D.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const PLAYER_BASE = 'https://cihataykas.github.io/talktofit-3d-exercises/';
+  const CATALOG_URL = PLAYER_BASE + 'catalog.json';
+  const DAREBEE_WOD_URL = 'https://darebee.com/wod.html';
+  const READER = 'https://r.jina.ai/';           // public page-to-text reader (CORS enabled)
+  const DAY = 86400000;
+
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $('status'), statusBox = $('statusbox'), appEl = $('app');
+
+  const state = {
+    catalog: [], byId: new Map(), byNorm: new Map(),
+    exercises: [], overrides: {}, sex: 'male', current: -1,
+    workout: null, date: '', url: ''
+  };
+
+  /* ================= small helpers ================= */
+
+  function lsGet(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  }
+  function lsSet(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full / disabled */ }
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function localDateStr(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function sentences(text) {
+    return String(text).replace(/([.!?])\s+/g, '$1\u0000').split('\u0000').map((s) => s.trim()).filter(Boolean);
+  }
+
+  /* ================= text normalisation ================= */
+
+  function normTerm(s) {
+    return String(s)
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .map((w) => {
+        if (w.length > 3 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+        if (/(ches|shes|sses|xes|zes)$/.test(w)) return w.slice(0, -2);
+        if (w.length > 2 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+        return w;
+      })
+      .join(' ');
+  }
+
+  /* ================= exercise list from DAREBEE prose ================= */
+
+  const LEAD = /^(?:each set is|each row is|the (?:first|second|third|last|final) (?:row|round|set)?\s*(?:is|has|starts with|ends with)?|the set (?:starts|ends) with|the set is|then do|then|finish with|start with|end with|do|it is|the workout is|alternate|repeat)\s+/i;
+  const NUM = /^(?:(?:a|an)\s+)?(?:(\d+)\s*-\s*(count|second|minute|min)\s+|(\d+)\s+(?:reps?\s+of\s+)?|(\d+)\s*[x×]\s*)(.+)$/i;
+  const NOISE = new Set([
+    'each', 'up', 'counts out', 'are done on one leg', 'hold on your hands',
+    'hold in which you sit', 'hold on your toes', 'step ts'
+  ]);
+
+  function cleanChunk(raw) {
+    let c = String(raw).replace(/\*\*/g, '').replace(/^[\s.;:]+|[\s.;:]+$/g, '');
+    if (c.includes(':')) c = c.slice(c.lastIndexOf(':') + 1).trim();
+    let prev, guard = 0;
+    do { prev = c; c = c.replace(LEAD, '').trim(); } while (c !== prev && guard++ < 6);
+    const m = c.match(NUM);
+    if (!m) return null;
+    let reps, name;
+    if (m[1]) { reps = `${m[1]} ${m[2]}`; name = m[5]; }
+    else if (m[3]) { reps = m[3]; name = m[5]; }
+    else { reps = ''; name = c; }
+    name = name.split(/\s+with\s+/i)[0];
+    name = name.replace(/\s+(?:on each side|each side|per side|for .*)$/i, '');
+    name = name.replace(/[^A-Za-z\- ]/g, ' ').replace(/\s+/g, ' ').replace(/^[-\s]+|[-\s]+$/g, '');
+    if (!name || name.split(' ').length > 6) return null;
+    if (/^(seconds?|minutes?|times?|sets?|reps?|rounds?|levels?|rest)\b/i.test(name)) return null;
+    return { reps, name };
+  }
+
+  function extractExercises(lead) {
+    const out = [], seen = new Set();
+    for (const sent of sentences(lead)) {
+      if (/^(do|rest|repeat|no equipment|it is done)\b/i.test(sent) && /\bsets?\b/i.test(sent)) continue;
+      for (const chunk of sent.split(/,|;|\band\b/i)) {
+        const item = cleanChunk(chunk);
+        if (!item) continue;
+        const key = normTerm(item.name);
+        if (!key || NOISE.has(key) || seen.has(key)) continue;
+        seen.add(key);
+        out.push(item);
+      }
+    }
+    return out;
+  }
+
+  /* ================= DAREBEE name -> TalktoFit exercise id ================= */
+  /* 'exact' = same movement under another name, 'approx' = closest available stand-in. */
+
+  const ALIAS_SRC = {
+    'squats': ['bodyweight-squat', 'exact'],
+    'lunges': ['forward-lunge', 'exact'],
+    'reverse lunges': ['bodyweight-reverse-lunge', 'exact'],
+    'side lunges': ['bodyweight-alternating-lateral-lunge', 'exact'],
+    'side-to-side lunges': ['bodyweight-alternating-lateral-lunge', 'exact'],
+    'tap side lunges': ['bodyweight-alternating-lateral-lunge', 'approx'],
+    'bridges': ['glute-bridge', 'exact'],
+    'single leg bridges': ['single-leg-glute-bridge', 'exact'],
+    'side bridges': ['elbow-side-plank', 'approx'],
+    'high crunches': ['crunches', 'exact'],
+    'back extensions': ['back-extension', 'exact'],
+    'back curls': ['back-extension', 'approx'],
+    'push-ups': ['push-up', 'exact'],
+    'power push-ups': ['push-up', 'approx'],
+    'sit-ups': ['sit-up', 'exact'],
+    'jump squats': ['jump-squats', 'exact'],
+    'squat hold calf raises': ['squat-to-calf-raise', 'exact'],
+    'jumping jacks': ['jumping-jack', 'exact'],
+    'shoulder taps': ['hand-plank', 'approx'],
+    'step shoulder taps': ['hand-plank', 'approx'],
+    'plank arm raises': ['hand-plank', 'approx'],
+    'plank leg raises': ['hand-plank', 'approx'],
+    'plank punches': ['hand-plank', 'approx'],
+    'plank jab cross combos': ['hand-plank', 'approx'],
+    'uneven plank hold': ['hand-plank', 'approx'],
+    'climber taps': ['mountain-climber', 'approx'],
+    'flutter kicks': ['lying-straight-leg-raise', 'approx'],
+    'reverse flutter kicks': ['lying-straight-leg-raise', 'approx'],
+    'leg raises': ['lying-straight-leg-raise', 'approx'],
+    'front leg raises': ['lying-straight-leg-raise', 'approx'],
+    'raised leg circles': ['lying-straight-leg-raise', 'approx'],
+    'leg circles': ['lying-straight-leg-raise', 'approx'],
+    'scissors': ['lying-straight-leg-raise', 'approx'],
+    'knee to elbows': ['bicycle-crunches', 'approx'],
+    'knee-to-elbows': ['bicycle-crunches', 'approx'],
+    'knee-to-elbow crunches': ['bicycle-crunches', 'approx'],
+    'side knee-to-elbows': ['bicycle-crunches', 'approx'],
+    'crunch kicks': ['bicycle-crunches', 'approx'],
+    'cross crunches': ['bicycle-crunches', 'approx'],
+    'knee-to-elbows done times in a row': ['bicycle-crunches', 'approx'],
+    'high knees': ['high-knees-running', 'approx'],
+    'march steps': ['high-knees-running', 'approx'],
+    'hold': ['hollow-body-hold', 'approx'],
+    'climbers': ['mountain-climber', 'exact'],
+    'slow climbers': ['mountain-climber', 'exact'],
+    'plank crunches': ['mountain-climber', 'approx'],
+    'plank jacks': ['mountain-climber', 'approx'],
+    'punches': ['shadow-boxing', 'approx'],
+    'overhead punches': ['shadow-boxing', 'approx'],
+    'uppercuts': ['shadow-boxing', 'approx'],
+    'uppercuts done times in a row': ['shadow-boxing', 'approx'],
+    'arm scissors': ['arm-circles-front-back', 'approx'],
+    'arm circles': ['arm-circles-front-back', 'exact'],
+    'raised arm circles': ['arm-circles-front-back', 'approx'],
+    'calf raises': ['single-leg-standing-calf-raise', 'approx'],
+    'calf raise hold': ['single-leg-standing-calf-raise', 'approx'],
+    'side leg raises': ['bodyweight-hip-abduction', 'approx'],
+    'side leg raises standing up': ['bodyweight-hip-abduction', 'approx'],
+    'side leg raises lying down': ['bodyweight-hip-abduction', 'approx'],
+    'plank rotations': ['elbow-side-plank', 'approx'],
+    'step jacks': ['jumping-jack', 'approx'],
+    'seal jacks': ['jumping-jack', 'approx'],
+    'step seal jacks': ['jumping-jack', 'approx'],
+    'half jacks': ['jumping-jack', 'approx'],
+    'split jacks': ['jumping-jack', 'approx'],
+    'march jacks': ['jumping-jack', 'approx'],
+    'side jacks': ['jumping-jack', 'approx'],
+    'hop heel clicks': ['tuck-jump', 'approx'],
+    'hops on the spot': ['pogo-hops', 'exact'],
+    'pop-ups': ['jump-squats', 'approx'],
+    'squat jacks': ['jump-squats', 'approx'],
+    'squat kicks': ['bodyweight-squat', 'approx'],
+    'high squats': ['bodyweight-squat', 'approx'],
+    'goblet squats': ['dumbbell-goblet-squat', 'approx'],
+    'split squats': ['bulgarian-split-squat', 'approx'],
+    'curtsy lunges': ['dumbbell-goblet-alternating-curtsy-lunge', 'approx'],
+    'lunge punches': ['forward-lunge', 'approx'],
+    'squat hold': ['wall-sit', 'approx'],
+    'wide squat hold': ['wall-sit', 'approx'],
+    'squat hold punches': ['wall-sit', 'approx'],
+    'squat hold side bends': ['wall-sit', 'approx'],
+    'hold in a wide squat': ['wall-sit', 'approx'],
+    'squat step backs': ['bodyweight-reverse-lunge', 'approx'],
+    'torso twists': ['bodyweight-russian-twist', 'approx'],
+    'twists': ['bodyweight-russian-twist', 'approx'],
+    'sitting twists': ['bodyweight-russian-twist', 'approx'],
+    'leg swings': ['leg-swings-front-to-back', 'exact'],
+    'plank hold': ['front-plank-on-elbows', 'exact'],
+    'elbow plank hold': ['front-plank-on-elbows', 'exact'],
+    'side plank hold': ['elbow-side-plank', 'exact'],
+    'side elbow plank hold': ['elbow-side-plank', 'exact'],
+    'side planks': ['elbow-side-plank', 'exact'],
+    'plank walk-outs': ['body-saw', 'approx'],
+    'w-extensions': ['prone-y-t-raises', 'approx'],
+    'prone reverse flys': ['dumbbell-laying-reverse-fly', 'approx'],
+    'reverse angels': ['supermans', 'approx'],
+    'side bends': ['dumbbell-side-bend', 'approx'],
+    'deadlift twists': ['bodyweight-deadlift', 'approx'],
+    'bicep extensions': ['dumbbell-curl', 'approx'],
+    'step bicep extensions': ['dumbbell-curl', 'approx'],
+    'bird dog hold': ['bird-dog', 'exact'],
+    'body saws': ['body-saw', 'exact'],
+    'get-ups': ['dumbbell-turkish-get-up', 'approx'],
+    'groin stretches': ['adductor-groin-stretch', 'exact'],
+    'butterfly folds': ['adductor-groin-stretch', 'approx'],
+    'butterfly fold hold': ['adductor-groin-stretch', 'approx'],
+    'balance swings': ['single-leg-balance', 'approx']
+  };
+  const ALIASES = new Map();
+  for (const [name, val] of Object.entries(ALIAS_SRC)) ALIASES.set(normTerm(name), val);
+
+  function fuzzyMatch(norm) {
+    const t = norm.split(' ').filter(Boolean);
+    if (!t.length) return null;
+    const tSet = new Set(t);
+    let best = null;
+    for (const ex of state.catalog) {
+      const c = normTerm(ex.name).split(' ').filter(Boolean);
+      const cSet = new Set(c);
+      let inter = 0;
+      for (const w of tSet) if (cSet.has(w)) inter++;
+      if (!inter) continue;
+      const dice = (2 * inter) / (tSet.size + cSet.size);
+      const containment = inter === tSet.size ? 0.65 + 0.35 * (tSet.size / cSet.size) : 0;
+      const score = Math.max(dice, containment);
+      if (score > 0.62 && (!best || score > best.score)) best = { id: ex.id, score };
+    }
+    return best;
+  }
+
+  function resolve(ex) {
+    if (Object.prototype.hasOwnProperty.call(state.overrides, ex.norm)) {
+      const id = state.overrides[ex.norm];
+      if (id === '__none__') return null;
+      const e = state.byId.get(id);
+      if (e) return { id: e.id, name: e.name, quality: 'override' };
+    }
+    const exact = state.byNorm.get(ex.norm);
+    if (exact && exact.length === 1) {
+      const e = state.byId.get(exact[0]);
+      if (e) return { id: e.id, name: e.name, quality: 'exact' };
+    }
+    const al = ALIASES.get(ex.norm);
+    if (al && state.byId.has(al[0])) {
+      return { id: al[0], name: state.byId.get(al[0]).name, quality: al[1] };
+    }
+    const fz = fuzzyMatch(ex.norm);
+    if (fz && state.byId.has(fz.id)) {
+      const e = state.byId.get(fz.id);
+      return { id: e.id, name: e.name, quality: 'approx' };
+    }
+    return null;
+  }
+
+  /* ================= fetching / caching ================= */
+
+  const LS_OVERRIDES = 'd3d:overrides:v1';
+  const LS_SEX = 'd3d:sex:v1';
+  const LS_CATALOG = 'd3d:catalog:v1';
+
+  async function getDoc(url, ttlMs, validate) {
+    const key = 'd3d:doc:' + url;
+    const cached = lsGet(key);
+    if (cached && typeof cached.text === 'string' && Date.now() - cached.ts < ttlMs) return cached.text;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Reader returned HTTP ${res.status}`);
+      const text = await res.text();
+      if (!validate(text)) throw new Error('Reader returned an unexpected page');
+      lsSet(key, { ts: Date.now(), text });
+      return text;
+    } catch (err) {
+      if (cached && typeof cached.text === 'string' && cached.text.length > 100) return cached.text;
+      throw err;
+    }
+  }
+
+  async function loadCatalog() {
+    const cached = lsGet(LS_CATALOG);
+    if (cached && Array.isArray(cached.data) && cached.data.length > 100 && Date.now() - cached.ts < 7 * DAY) return cached.data;
+    try {
+      const res = await fetch(CATALOG_URL);
+      if (!res.ok) throw new Error(`Catalog returned HTTP ${res.status}`);
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length < 100) throw new Error('Catalog file looks wrong');
+      lsSet(LS_CATALOG, { ts: Date.now(), data });
+      return data;
+    } catch (err) {
+      if (cached && Array.isArray(cached.data) && cached.data.length > 100) return cached.data;
+      throw err;
+    }
+  }
+
+  /* ================= parsing DAREBEE ================= */
+
+  const MONTHS = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, August: 8, September: 9, October: 10, November: 11, December: 12 };
+
+  function parseSchedule(md) {
+    const map = {};
+    let y = null, m = null;
+    for (const raw of md.split('\n')) {
+      const line = raw.trim();
+      let mm = line.match(/^(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})$/);
+      if (mm) { m = MONTHS[mm[1]]; y = Number(mm[2]); continue; }
+      const row = line.match(/^([A-Z][a-z]{2})\s+(\d{1,2})\s*\[([^\]]+)\]\((https:\/\/darebee\.com\/workouts\/[^)\s]+)\)/);
+      if (row && y && m) {
+        const key = `${y}-${String(m).padStart(2, '0')}-${String(Number(row[2])).padStart(2, '0')}`;
+        map[key] = { title: row[3].trim(), url: row[4] };
+      }
+    }
+    return map;
+  }
+
+  function parseWorkout(md, fallbackTitle) {
+    const lines = md.split('\n');
+    let title = fallbackTitle || 'Workout';
+    const tm = md.match(/^Title:\s*(.+?)(?:\s*[|·]\s*DAREBEE)?\s*$/m);
+    if (tm) title = tm[1].trim().replace(/\s+Workout$/i, '');
+    const focusM = md.match(/^Focus\s+(.+?)\s*$/m);
+    const diffM = md.match(/^Difficulty\s+(.+?)\s*$/m);
+    let type = '';
+    const typeLine = lines.find((l) => l.startsWith('Type'));
+    if (typeLine) type = typeLine.replace(/^Type/, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim();
+    let lead = '';
+    const di = lines.findIndex((l) => l.startsWith('Difficulty '));
+    if (di >= 0) {
+      let j = di + 1;
+      while (j < lines.length && !lines[j].trim()) j++;
+      if (j < lines.length) lead = lines[j].replace(/\*\*/g, '').trim();
+    }
+    const scheme = sentences(lead)
+      .filter((s) => /^(?:Do\s+\d+\s+sets?\b|It is done once through|Done once through)/i.test(s))
+      .join(' ');
+    const imgM = md.match(/\((https:\/\/darebee\.com\/images\/workouts\/(?!muscles\/)[^)\s]+?)\)/);
+    return {
+      title,
+      focus: focusM ? focusM[1].trim() : '',
+      type,
+      difficulty: diffM ? diffM[1].trim() : '',
+      lead,
+      scheme,
+      image: imgM ? imgM[1] : ''
+    };
+  }
+
+  /* ================= rendering ================= */
+
+  let optionHtml = '';
+
+  function showStatus(html) {
+    statusBox.innerHTML = html;
+    statusEl.hidden = false;
+    appEl.hidden = true;
+  }
+  function showLoading(text) {
+    showStatus(`<div class="spinner" aria-hidden="true"></div><h2>Loading…</h2><p>${esc(text)}</p>`);
+  }
+  function showError(message) {
+    showStatus(
+      `<h2>Could not build the 3D workout</h2>
+       <p>${esc(message)}</p>
+       <p>The DAREBEE WOD and the 3D library are fetched live through the free <a href="https://r.jina.ai" target="_blank" rel="noopener">r.jina.ai</a> reader. If it is rate-limited, wait a minute and try again.</p>
+       <div class="actions">
+         <button class="btn primary" id="retry" type="button">Try again</button>
+         <a class="btn" href="${esc(state.url || DAREBEE_WOD_URL)}" target="_blank" rel="noopener">Open on DAREBEE ↗</a>
+         <a class="btn" href="https://cihataykas.github.io/talktofit-3d-exercises/" target="_blank" rel="noopener">Open 3D library ↗</a>
+       </div>`
+    );
+    const b = $('retry');
+    if (b) b.onclick = () => load(state.date);
+  }
+
+  function tagHtml(quality) {
+    if (quality === 'exact') return '<span class="tag exact">exact</span>';
+    if (quality === 'approx') return '<span class="tag approx">closest</span>';
+    if (quality === 'override') return '<span class="tag override">your pick</span>';
+    return '<span class="tag none">no 3D match</span>';
+  }
+
+  function renderRows() {
+    const rows = $('rows');
+    rows.replaceChildren();
+    state.exercises.forEach((ex, i) => {
+      const m = resolve(ex);
+      ex.match = m;
+      const wrap = document.createElement('div');
+      wrap.className = 'ex';
+      wrap.dataset.i = String(i);
+      if (i === state.current) wrap.dataset.active = 'true';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'exbtn';
+      btn.disabled = !m;
+      btn.title = m ? `Play ${m.name} in 3D` : 'No 3D match — choose an exercise in the dropdown below';
+      btn.innerHTML =
+        `<span class="idx">${i + 1}</span>` +
+        `<span class="reps${ex.reps ? '' : ' none'}">${esc(ex.reps || '•')}</span>` +
+        `<span class="exmain">` +
+          `<span class="src">${esc(ex.name)}</span>` +
+          `<span class="dst">${m ? `→ <b>${esc(m.name)}</b> ${tagHtml(m.quality)}` : tagHtml('none')}</span>` +
+        `</span>`;
+      btn.onclick = () => play(i);
+      wrap.append(btn);
+
+      const line = document.createElement('div');
+      line.className = 'pickline';
+      const lab = document.createElement('label');
+      lab.textContent = 'Change 3D exercise';
+      lab.htmlFor = `pick-${i}`;
+      const sel = document.createElement('select');
+      sel.id = `pick-${i}`;
+      sel.setAttribute('aria-label', `3D exercise for ${ex.name}`);
+      const auto = document.createElement('option');
+      auto.value = '';
+      auto.textContent = m && !Object.prototype.hasOwnProperty.call(state.overrides, ex.norm)
+        ? `Auto: ${m.name}`
+        : 'Auto-match';
+      sel.append(auto);
+      const none = document.createElement('option');
+      none.value = '__none__';
+      none.textContent = 'No 3D — skip this exercise';
+      sel.append(none);
+      const sep = document.createElement('option');
+      sep.disabled = true;
+      sep.textContent = '────────── All 3D exercises ──────────';
+      sel.append(sep);
+      sel.insertAdjacentHTML('beforeend', optionHtml);
+      const hasOv = Object.prototype.hasOwnProperty.call(state.overrides, ex.norm);
+      sel.value = hasOv ? state.overrides[ex.norm] : '';
+      if (sel.value !== (hasOv ? state.overrides[ex.norm] : '')) sel.value = '';
+      sel.onchange = () => {
+        if (sel.value === '') delete state.overrides[ex.norm];
+        else state.overrides[ex.norm] = sel.value;
+        lsSet(LS_OVERRIDES, state.overrides);
+        renderRows();
+        // If the edited row is the one on screen, follow the new mapping.
+        const updated = resolve(ex);
+        if (i === state.current) {
+          if (updated) play(i);
+          else {
+            state.current = -1;
+            [...$('rows').children].forEach((el) => delete el.dataset.active);
+            showStageMessage('No 3D animation is selected for this exercise. Pick another one, or choose a 3D exercise in its dropdown.');
+          }
+        }
+      };
+      line.append(lab, sel);
+      wrap.append(line);
+      rows.append(wrap);
+    });
+
+    const playable = state.exercises.filter((e) => e.match).length;
+    $('libnote').textContent = playable
+      ? `${playable} of ${state.exercises.length} exercises have a 3D animation or a stand-in.`
+      : 'None of these exercises matched the 3D library — pick one manually from a dropdown.';
+  }
+
+  function showStageMessage(text) {
+    const msg = $('stage-msg');
+    msg.textContent = text;
+    msg.hidden = false;
+    $('player').hidden = true;
+    $('now-name').textContent = '—';
+  }
+
+  function playerUrl(id, sex) {
+    return `${PLAYER_BASE}#${encodeURIComponent(id)}/${sex === 'female' ? 'female' : 'male'}`;
+  }
+
+  function play(i) {
+    const ex = state.exercises[i];
+    if (!ex || !ex.match) return;
+    state.current = i;
+    const url = playerUrl(ex.match.id, state.sex);
+    const frame = $('player');
+    frame.hidden = false;
+    $('stage-msg').hidden = true;
+    frame.src = url;
+    $('open3d').href = url;
+    $('now-name').textContent = ex.match.name + (ex.match.quality === 'approx' ? '  (closest stand-in)' : '');
+    [...$('rows').children].forEach((el) => {
+      if (el.dataset.i === String(i)) el.dataset.active = 'true';
+      else delete el.dataset.active;
+    });
+  }
+
+  function setSex(sex) {
+    state.sex = sex === 'female' ? 'female' : 'male';
+    lsSet(LS_SEX, state.sex);
+    $('sex').value = state.sex;
+    if (state.current >= 0) play(state.current);
+  }
+
+  function render() {
+    const w = state.workout;
+    document.title = `${w.title} in 3D · DAREBEE WOD`;
+    $('wod-title').textContent = `${w.title} — in 3D`;
+    $('date-badge').textContent = state.date;
+    $('date').value = state.date;
+    $('darebee-link').href = state.url || DAREBEE_WOD_URL;
+
+    const chips = [];
+    if (w.focus) chips.push(`<span class="chip">Focus <b>${esc(w.focus)}</b></span>`);
+    if (w.type) chips.push(`<span class="chip">Type <b>${esc(w.type)}</b></span>`);
+    if (w.difficulty) chips.push(`<span class="chip">Difficulty <b>${esc(w.difficulty)}</b></span>`);
+    chips.push(`<span class="chip"><b>${state.exercises.length}</b> exercise${state.exercises.length === 1 ? '' : 's'}</span>`);
+    if (w.image) chips.push(`<a class="btn" href="${esc(w.image)}" target="_blank" rel="noopener" style="margin-left:auto">Workout card ↗</a>`);
+    $('wodmeta').innerHTML = chips.join('');
+
+    $('scheme').hidden = !w.scheme;
+    $('scheme').textContent = w.scheme ? 'Sets & rest: ' + w.scheme : '';
+    $('lead').textContent = w.lead || '';
+    $('desc').hidden = !w.lead;
+
+    state.current = -1;
+    renderRows();
+
+    // Open on the first playable exercise.
+    const first = state.exercises.findIndex((e) => e.match);
+    if (first >= 0) play(first);
+    else showStageMessage('No 3D matches for this workout yet. Choose a 3D exercise from any dropdown on the left.');
+
+    statusEl.hidden = true;
+    appEl.hidden = false;
+  }
+
+  /* ================= orchestration ================= */
+
+  function initCatalog(catalog) {
+    state.catalog = catalog
+      .filter((e) => e && typeof e.id === 'string' && typeof e.name === 'string')
+      .sort((a, b) => a.name.localeCompare(b.name));
+    state.byId = new Map(state.catalog.map((e) => [e.id, e]));
+    state.byNorm = new Map();
+    for (const e of state.catalog) {
+      const k = normTerm(e.name);
+      if (!state.byNorm.has(k)) state.byNorm.set(k, []);
+      state.byNorm.get(k).push(e.id);
+    }
+    optionHtml = state.catalog
+      .map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`)
+      .join('');
+  }
+
+  async function load(dateStr) {
+    state.date = dateStr;
+    state.url = '';
+    showLoading(`Finding the DAREBEE workout for ${dateStr}…`);
+    try {
+      const [catalog, scheduleMd] = await Promise.all([
+        loadCatalog(),
+        getDoc(READER + DAREBEE_WOD_URL, 6 * 3600000, (t) => /Scheduled Workouts/i.test(t) && /darebee\.com\/workouts\//.test(t))
+      ]);
+      initCatalog(catalog);
+
+      const schedule = parseSchedule(scheduleMd);
+      const entry = schedule[dateStr];
+      if (!entry) {
+        const keys = Object.keys(schedule).sort();
+        const range = keys.length ? `${keys[0]} to ${keys[keys.length - 1]}` : 'unknown';
+        throw new Error(`No scheduled DAREBEE workout found for ${dateStr}. The published schedule covers ${range}. Pick another date, or check darebee.com/wod.html for a newer schedule.`);
+      }
+      state.url = entry.url;
+
+      showLoading(`Loading “${entry.title}” from DAREBEE…`);
+      const md = await getDoc(
+        READER + entry.url, 12 * 3600000,
+        (t) => t.includes('Difficulty') && /Title:/.test(t)
+      );
+      const workout = parseWorkout(md, entry.title);
+      const exercises = extractExercises(workout.lead);
+      if (!exercises.length) {
+        throw new Error(`Could not read an exercise list from the “${workout.title}” description. Open the DAREBEE page (the list may only be on the card image) and pick exercises manually from the 3D library.`);
+      }
+      state.workout = workout;
+      state.exercises = exercises.map((x) => ({ ...x, norm: normTerm(x.name), match: null }));
+      render();
+    } catch (err) {
+      console.error(err);
+      showError(err && err.message ? err.message : String(err));
+    }
+  }
+
+  function initialDate() {
+    const q = new URLSearchParams(location.search).get('date');
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return q;
+    return localDateStr(new Date());
+  }
+
+  function boot() {
+    state.overrides = lsGet(LS_OVERRIDES);
+    if (!state.overrides || typeof state.overrides !== 'object' || Array.isArray(state.overrides)) state.overrides = {};
+    state.sex = lsGet(LS_SEX) === 'female' ? 'female' : 'male';
+    $('sex').value = state.sex;
+
+    $('date').addEventListener('change', (e) => {
+      const v = e.target.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+      history.replaceState(null, '', `?date=${v}`);
+      load(v);
+    });
+    $('refresh').addEventListener('click', () => {
+      try {
+        for (const k of Object.keys(localStorage)) {
+          if (k.startsWith('d3d:doc:') || k === LS_CATALOG) localStorage.removeItem(k);
+        }
+      } catch { /* ignore */ }
+      load(state.date);
+    });
+    $('sex').addEventListener('change', (e) => setSex(e.target.value));
+
+    load(initialDate());
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
